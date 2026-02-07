@@ -1,0 +1,1770 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Escape del 206</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #000;
+            overflow: hidden;
+            font-family: 'Press Start 2P', 'Courier New', monospace;
+        }
+
+        #gameCanvas {
+            display: block;
+            margin: 0 auto;
+            background: #000;
+            image-rendering: pixelated;
+            image-rendering: crisp-edges;
+        }
+
+        #gameOver, #victory, #startScreen, #intro {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            padding: 40px;
+            border: 3px solid #ff0000;
+            color: #fff;
+            text-align: center;
+            display: none;
+            z-index: 100;
+            max-width: 600px;
+        }
+
+        #startScreen {
+            display: block;
+        }
+
+        #intro {
+            border-color: #666;
+        }
+
+        h1 {
+            color: #ff0000;
+            font-size: 36px;
+            margin-bottom: 20px;
+            text-shadow: 3px 3px #550000;
+        }
+
+        button {
+            background: #ff0000;
+            color: #fff;
+            border: none;
+            padding: 15px 30px;
+            font-size: 16px;
+            cursor: pointer;
+            margin: 10px;
+            font-family: 'Courier New', monospace;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background: #cc0000;
+            transform: scale(1.1);
+        }
+
+        #hud {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: #fff;
+            font-size: 16px;
+            text-shadow: 2px 2px #000;
+            z-index: 10;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px;
+            border: 2px solid #444;
+        }
+
+        #mobileControls {
+            position: fixed;
+            bottom: 40px;
+            right: 40px;
+            z-index: 100;
+        }
+
+        #joystickContainer {
+            position: relative;
+            width: 140px;
+            height: 140px;
+        }
+
+        #joystickBase {
+            position: absolute;
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            background: rgba(100, 100, 100, 0.3);
+            border: 3px solid rgba(255, 255, 255, 0.4);
+        }
+
+        #joystickStick {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.6);
+            border: 3px solid rgba(255, 255, 255, 0.8);
+            top: 40px;
+            left: 40px;
+            transition: all 0.1s;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        #joystickStick:active {
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        #musicToggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            color: #fff;
+            border: 2px solid #444;
+            padding: 10px 15px;
+            cursor: pointer;
+            z-index: 100;
+            font-size: 20px;
+        }
+
+        #musicToggle:hover {
+            background: rgba(0, 0, 0, 0.9);
+        }
+
+        .instructions {
+            margin: 20px 0;
+            line-height: 1.8;
+            color: #ccc;
+            font-size: 14px;
+        }
+
+        #introText {
+            font-size: 16px;
+            line-height: 1.8;
+            margin: 20px 0;
+            color: #fff;
+        }
+
+        .blink {
+            animation: blink 0.1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 49% { opacity: 1; }
+            50%, 100% { opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="gameCanvas"></canvas>
+    
+    <div id="hud">
+        <div>❤️ Golpes restantes: <span id="hits">3</span>/3</div>
+        <div>🔋 Batería: <span id="battery">100</span>%</div>
+        <div>🚪 Distancia: <span id="distance">0</span>m</div>
+    </div>
+
+    <div id="mobileControls">
+        <div id="joystickContainer">
+            <div id="joystickBase"></div>
+            <div id="joystickStick"></div>
+        </div>
+    </div>
+
+    <button id="musicToggle">🔊</button>
+
+    <div id="startScreen">
+        <h1>ESCAPE DEL 206</h1>
+        <p class="instructions">
+            🏨 Motel Abandonado - Habitación 206 🏨<br><br>
+            Una reunión de trabajo que nunca olvidarás...<br><br>
+            <strong>Controles PC:</strong><br>
+            ⬅️➡️⬆️⬇️ WASD o Flechas - Mover<br>
+            🔦 La luz apunta hacia donde caminas<br><br>
+            <strong>Controles Móvil:</strong><br>
+            🕹️ Joystick virtual en pantalla<br><br>
+            ⚠️ Evita las berenjenas y pepinos (aguantas 3 golpes)<br>
+            ⚠️ Cuidado con tu ex-jefe...<br>
+            🎵 Activa/desactiva música con el botón 🔊
+        </p>
+        <button onclick="showIntro()">COMENZAR</button>
+    </div>
+
+    <div id="intro">
+        <div id="introText"></div>
+        <button id="skipIntro" onclick="startGame()" style="display: none;">Continuar</button>
+    </div>
+
+    <div id="gameOver">
+        <h1>GAME OVER</h1>
+        <p id="deathMessage" style="font-size: 24px; margin: 20px 0;"></p>
+        <button onclick="location.reload()">Intentar de nuevo</button>
+    </div>
+
+    <div id="victory">
+        <h1>¡ESCAPASTE!</h1>
+        <p style="font-size: 24px; margin: 20px 0;">
+            Lograste salir del cuarto 206...<br>
+            Pero las pesadillas nunca te abandonarán.
+        </p>
+        <button onclick="location.reload()">Jugar de nuevo</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        canvas.width = 900;
+        canvas.height = 600;
+
+        let gameStarted = false;
+        let mouseX = canvas.width / 2;
+        let mouseY = canvas.height / 2;
+
+        // Audio context for music
+        let audioContext;
+        let musicPlaying = false;
+        let currentNote;
+        let musicInterval;
+
+        // Zelda-style suspense music (minor scale, low tempo)
+        const musicNotes = [
+            { freq: 220, duration: 0.5 },  // A3
+            { freq: 247, duration: 0.5 },  // B3
+            { freq: 262, duration: 0.5 },  // C4
+            { freq: 294, duration: 0.5 },  // D4
+            { freq: 330, duration: 0.5 },  // E4
+            { freq: 247, duration: 0.5 },  // B3
+            { freq: 220, duration: 1.0 },  // A3 (longer)
+            { freq: 196, duration: 0.5 },  // G3
+            { freq: 220, duration: 0.5 },  // A3
+            { freq: 247, duration: 1.0 },  // B3 (longer)
+        ];
+        let currentNoteIndex = 0;
+
+        function initAudio() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playNote(frequency, duration) {
+            if (!audioContext) return;
+
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.type = 'triangle';
+            oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
+            
+            gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + duration);
+            
+            return oscillator;
+        }
+
+        function startMusic() {
+            if (musicPlaying) return;
+            
+            initAudio();
+            musicPlaying = true;
+            
+            function playNextNote() {
+                if (!musicPlaying) return;
+                
+                const note = musicNotes[currentNoteIndex];
+                playNote(note.freq, note.duration);
+                
+                currentNoteIndex = (currentNoteIndex + 1) % musicNotes.length;
+                
+                musicInterval = setTimeout(playNextNote, note.duration * 1000);
+            }
+            
+            playNextNote();
+        }
+
+        function stopMusic() {
+            musicPlaying = false;
+            if (musicInterval) {
+                clearTimeout(musicInterval);
+            }
+        }
+
+        function toggleMusic() {
+            if (musicPlaying) {
+                stopMusic();
+                document.getElementById('musicToggle').textContent = '🔇';
+            } else {
+                startMusic();
+                document.getElementById('musicToggle').textContent = '🔊';
+            }
+        }
+
+        document.getElementById('musicToggle').addEventListener('click', toggleMusic);
+
+        // Mobile controls - Virtual Joystick
+        const joystick = {
+            active: false,
+            x: 0,
+            y: 0,
+            baseX: 0,
+            baseY: 0,
+            maxDistance: 40
+        };
+
+        function setupMobileControls() {
+            const container = document.getElementById('joystickContainer');
+            const stick = document.getElementById('joystickStick');
+            const base = document.getElementById('joystickBase');
+
+            function handleStart(e) {
+                e.preventDefault();
+                joystick.active = true;
+                
+                const rect = base.getBoundingClientRect();
+                joystick.baseX = rect.left + rect.width / 2;
+                joystick.baseY = rect.top + rect.height / 2;
+            }
+
+            function handleMove(e) {
+                if (!joystick.active) return;
+                e.preventDefault();
+
+                let clientX, clientY;
+                if (e.touches && e.touches[0]) {
+                    clientX = e.touches[0].clientX;
+                    clientY = e.touches[0].clientY;
+                } else {
+                    clientX = e.clientX;
+                    clientY = e.clientY;
+                }
+
+                let dx = clientX - joystick.baseX;
+                let dy = clientY - joystick.baseY;
+                
+                const distance = Math.sqrt(dx * dx + dy * dy);
+                
+                if (distance > joystick.maxDistance) {
+                    dx = (dx / distance) * joystick.maxDistance;
+                    dy = (dy / distance) * joystick.maxDistance;
+                }
+
+                joystick.x = dx / joystick.maxDistance;
+                joystick.y = dy / joystick.maxDistance;
+
+                stick.style.left = (40 + dx) + 'px';
+                stick.style.top = (40 + dy) + 'px';
+            }
+
+            function handleEnd(e) {
+                e.preventDefault();
+                joystick.active = false;
+                joystick.x = 0;
+                joystick.y = 0;
+                
+                stick.style.left = '40px';
+                stick.style.top = '40px';
+            }
+
+            // Touch events
+            container.addEventListener('touchstart', handleStart);
+            container.addEventListener('touchmove', handleMove);
+            container.addEventListener('touchend', handleEnd);
+
+            // Mouse events
+            container.addEventListener('mousedown', handleStart);
+            document.addEventListener('mousemove', handleMove);
+            document.addEventListener('mouseup', handleEnd);
+        }
+
+        setupMobileControls();
+        let introStep = 0;
+        let lightsFlickering = false;
+        let flickerCount = 0;
+
+        // Player
+        const player = {
+            x: 100,
+            y: canvas.height / 2,
+            width: 40,
+            height: 45,
+            speed: 3,
+            hits: 3,
+            maxHits: 3,
+            invulnerable: false,
+            invulnerableTime: 0,
+            lastDirection: { x: 1, y: 0 } // Direction player is facing
+        };
+
+        // Flashlight
+        const flashlight = {
+            battery: 100,
+            radius: 200,
+            angle: Math.PI / 2.5
+        };
+
+        // Room objects
+        const roomObjects = [
+            // Bed (right side)
+            { type: 'bed', x: 550, y: 300, width: 310, height: 260 },
+            // Small table/nightstand
+            { type: 'table', x: 60, y: 180, width: 100, height: 80 },
+            // Boarded windows
+            { type: 'window', x: 200, y: 30, width: 120, height: 100 },
+            { type: 'window', x: 550, y: 30, width: 120, height: 100 },
+            // Clothes on floor
+            { type: 'clothes', x: 280, y: 320, width: 50, height: 40 }, // Green jacket
+            { type: 'clothes', x: 280, y: 450, width: 45, height: 80 }, // Jeans
+            { type: 'clothes', x: 200, y: 420, width: 50, height: 40 }, // Blue shirt
+            // Trash on floor
+            { type: 'trash', x: 250, y: 480, width: 15, height: 20 },
+            { type: 'trash', x: 420, y: 340, width: 15, height: 20 },
+            { type: 'trash', x: 520, y: 450, width: 15, height: 20 },
+        ];
+
+        // Door
+        const door = {
+            x: canvas.width - 100,
+            y: canvas.height / 2 - 60,
+            width: 70,
+            height: 120
+        };
+
+        // Final Boss
+        const finalBoss = {
+            x: canvas.width - 200,
+            y: canvas.height / 2,
+            width: 42,
+            height: 55,
+            speed: 2.5, // Reduced from 3.8 to 2.5 for easier gameplay
+            active: false,
+            appearing: false,
+            chasing: false
+        };
+
+        // Enemies
+        let enemies = [];
+        let enemySpawnTimer = 0;
+        const enemySpawnRate = 70;
+
+        // Keys
+        const keys = {};
+
+        // Game state
+        let gameTime = 0;
+
+        // Event Listeners
+        document.addEventListener('keydown', (e) => {
+            keys[e.key.toLowerCase()] = true;
+        });
+
+        document.addEventListener('keyup', (e) => {
+            keys[e.key.toLowerCase()] = false;
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            mouseX = e.clientX - rect.left;
+            mouseY = e.clientY - rect.top;
+        });
+
+        // Intro state
+        let introState = {
+            active: false,
+            step: 0,
+            timer: 0,
+            lightsOn: true,
+            flickerCount: 0,
+            maxFlickers: 8,
+            showText: true
+        };
+
+        // Intro sequence
+        function showIntro() {
+            document.getElementById('startScreen').style.display = 'none';
+            introState.active = true;
+            introState.step = 0;
+            introLoop();
+        }
+
+        function introLoop() {
+            if (!introState.active) return;
+
+            introState.timer++;
+
+            // Clear canvas
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            if (introState.step === 0) {
+                // Step 0: Show text "Tu jefe te citó a una reunión..."
+                if (introState.showText) {
+                    ctx.fillStyle = '#fff';
+                    ctx.font = '24px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('Tu jefe te citó a una reunión de trabajo...', canvas.width / 2, canvas.height / 2 - 40);
+                    ctx.font = '20px Arial';
+                    ctx.fillText('Entras a la habitación 206...', canvas.width / 2, canvas.height / 2 + 20);
+                }
+                
+                if (introState.timer > 120) {
+                    introState.step = 1;
+                    introState.timer = 0;
+                    introState.lightsOn = true;
+                }
+            } 
+            else if (introState.step === 1) {
+                // Step 1: Show room with lights ON
+                if (introState.lightsOn) {
+                    drawIntroRoom(true);
+                }
+                
+                if (introState.timer > 90) {
+                    introState.step = 2;
+                    introState.timer = 0;
+                }
+            }
+            else if (introState.step === 2) {
+                // Step 2: Light flickering
+                if (introState.timer % 15 === 0) {
+                    introState.lightsOn = !introState.lightsOn;
+                    introState.flickerCount++;
+                }
+                
+                drawIntroRoom(introState.lightsOn);
+                
+                if (introState.flickerCount >= introState.maxFlickers) {
+                    introState.step = 3;
+                    introState.timer = 0;
+                    introState.lightsOn = false;
+                }
+            }
+            else if (introState.step === 3) {
+                // Step 3: Darkness, then show final message
+                ctx.fillStyle = '#000';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                if (introState.timer > 30) {
+                    ctx.fillStyle = '#ff0000';
+                    ctx.font = 'bold 32px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('¡ESTÁS ATRAPADO', canvas.width / 2, canvas.height / 2 - 20);
+                    ctx.fillText('CON TU EX-JEFE!', canvas.width / 2, canvas.height / 2 + 20);
+                }
+                
+                if (introState.timer > 120) {
+                    introState.active = false;
+                    startGame();
+                    return;
+                }
+            }
+
+            requestAnimationFrame(introLoop);
+        }
+
+        function drawIntroRoom(lightsOn) {
+            if (lightsOn) {
+                // Floor - dirty wooden planks
+                ctx.fillStyle = '#4a3420';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                // Floor planks (horizontal boards)
+                for (let y = 0; y < canvas.height; y += 25) {
+                    ctx.fillStyle = (y % 50 === 0) ? '#3a2a18' : '#4a3420';
+                    ctx.fillRect(0, y, canvas.width, 25);
+                    
+                    // Wood grain lines
+                    ctx.strokeStyle = '#2a1a10';
+                    ctx.lineWidth = 1;
+                    for (let x = 0; x < canvas.width; x += 80) {
+                        ctx.beginPath();
+                        ctx.moveTo(x, y);
+                        ctx.lineTo(x + 60, y + 25);
+                        ctx.stroke();
+                    }
+                    
+                    // Board separations
+                    ctx.strokeStyle = '#1a0a00';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(canvas.width, y);
+                    ctx.stroke();
+                }
+
+                // Walls - stone/concrete texture
+                ctx.fillStyle = '#5a5550';
+                ctx.fillRect(0, 0, canvas.width, 25); // Top wall
+                ctx.fillRect(0, 0, 25, canvas.height); // Left wall
+                ctx.fillRect(0, canvas.height - 25, canvas.width, 25); // Bottom wall
+                ctx.fillRect(canvas.width - 25, 0, 25, canvas.height); // Right wall
+
+                // Wall cracks
+                ctx.strokeStyle = '#3a3530';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(200, 20);
+                ctx.lineTo(280, 40);
+                ctx.lineTo(300, 25);
+                ctx.stroke();
+                
+                ctx.beginPath();
+                ctx.moveTo(600, 15);
+                ctx.lineTo(650, 35);
+                ctx.stroke();
+
+                // Bed (right side) - unmade with stains
+                const bedX = 550, bedY = 300;
+                
+                // Bed frame (wood)
+                ctx.fillStyle = '#5a3a20';
+                ctx.fillRect(bedX - 10, bedY - 10, 330, 280);
+                
+                // Mattress
+                ctx.fillStyle = '#d4c4a0';
+                ctx.fillRect(bedX, bedY, 310, 260);
+                
+                // Stains on mattress
+                ctx.fillStyle = 'rgba(100, 70, 40, 0.4)';
+                ctx.beginPath();
+                ctx.ellipse(bedX + 180, bedY + 100, 60, 40, 0.3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.ellipse(bedX + 100, bedY + 180, 40, 30, -0.2, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Wrinkled sheets/blanket
+                ctx.fillStyle = '#c4b490';
+                ctx.beginPath();
+                ctx.moveTo(bedX + 20, bedY + 60);
+                ctx.quadraticCurveTo(bedX + 150, bedY + 40, bedX + 280, bedY + 80);
+                ctx.lineTo(bedX + 300, bedY + 240);
+                ctx.quadraticCurveTo(bedX + 150, bedY + 260, bedX + 10, bedY + 220);
+                ctx.closePath();
+                ctx.fill();
+                
+                // Blanket wrinkles
+                ctx.strokeStyle = '#a49480';
+                ctx.lineWidth = 2;
+                for (let i = 0; i < 6; i++) {
+                    ctx.beginPath();
+                    ctx.moveTo(bedX + 30, bedY + 80 + i * 25);
+                    ctx.quadraticCurveTo(bedX + 150, bedY + 70 + i * 25, bedX + 270, bedY + 90 + i * 25);
+                    ctx.stroke();
+                }
+                
+                // Pillow
+                ctx.fillStyle = '#e4d4b0';
+                ctx.fillRect(bedX + 180, bedY + 20, 100, 60);
+                ctx.fillStyle = '#d4c4a0';
+                ctx.fillRect(bedX + 185, bedY + 25, 90, 50);
+
+                // Small table/nightstand (left side)
+                const tableX = 60, tableY = 180;
+                ctx.fillStyle = '#4a2a10';
+                ctx.fillRect(tableX, tableY, 100, 80);
+                ctx.fillStyle = '#3a1a00';
+                ctx.fillRect(tableX + 5, tableY + 5, 90, 70);
+                
+                // Drawer lines
+                ctx.strokeStyle = '#2a1a00';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(tableX + 10, tableY + 15, 80, 25);
+                ctx.strokeRect(tableX + 10, tableY + 45, 80, 25);
+                
+                // Items on table
+                ctx.fillStyle = '#6ac4ff'; // Bottle
+                ctx.fillRect(tableX + 15, tableY - 15, 15, 25);
+                ctx.fillStyle = '#8a5a3a'; // Box
+                ctx.fillRect(tableX + 40, tableY - 10, 20, 15);
+
+                // Boarded windows (top wall)
+                const win1X = 200, win2X = 550;
+                for (let winX of [win1X, win2X]) {
+                    // Window frame
+                    ctx.fillStyle = '#3a3a3a';
+                    ctx.fillRect(winX, 30, 120, 100);
+                    
+                    // Glass (barely visible)
+                    ctx.fillStyle = '#4a5a6a';
+                    ctx.fillRect(winX + 10, 40, 100, 80);
+                    
+                    // Wooden boards across
+                    ctx.fillStyle = '#5a3a20';
+                    for (let i = 0; i < 4; i++) {
+                        ctx.fillRect(winX + 5, 45 + i * 22, 110, 18);
+                    }
+                    
+                    // Nails on boards
+                    ctx.fillStyle = '#888';
+                    for (let i = 0; i < 4; i++) {
+                        ctx.fillRect(winX + 15, 50 + i * 22, 4, 4);
+                        ctx.fillRect(winX + 100, 50 + i * 22, 4, 4);
+                    }
+                }
+
+                // Trash and clutter on floor
+                
+                // Green jacket/shirt (left-center)
+                ctx.fillStyle = '#4a7a4a';
+                ctx.beginPath();
+                ctx.ellipse(280, 320, 40, 30, 0.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillStyle = '#3a6a3a';
+                ctx.beginPath();
+                ctx.ellipse(285, 325, 25, 20, 0.5, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Blue jeans (bottom-center)
+                ctx.fillStyle = '#3a5a8a';
+                ctx.fillRect(280, 450, 45, 80);
+                ctx.fillRect(285, 455, 15, 75);
+                ctx.fillRect(310, 455, 15, 75);
+                
+                // Blue shirt (left side)
+                ctx.fillStyle = '#4a6a9a';
+                ctx.beginPath();
+                ctx.ellipse(200, 420, 45, 35, -0.3, 0, Math.PI * 2);
+                ctx.fill();
+                
+                // Shoes scattered
+                ctx.fillStyle = '#5a3a2a';
+                ctx.fillRect(450, 500, 35, 20);
+                ctx.fillRect(370, 530, 35, 20);
+                
+                // Paper trash
+                ctx.fillStyle = '#e4e4d0';
+                for (let trash of [[250, 480], [420, 340], [520, 450], [180, 360]]) {
+                    ctx.fillRect(trash[0], trash[1], 15, 20);
+                    ctx.fillStyle = '#d4d4c0';
+                    ctx.fillRect(trash[0] + 2, trash[1] + 2, 11, 16);
+                    ctx.fillStyle = '#e4e4d0';
+                }
+                
+                // Beer cans/bottles
+                ctx.fillStyle = '#c4a060';
+                ctx.fillRect(340, 430, 12, 25);
+                ctx.fillRect(480, 380, 12, 25);
+                
+                // Random dark stains on floor
+                ctx.fillStyle = 'rgba(40, 30, 20, 0.3)';
+                ctx.beginPath();
+                ctx.ellipse(400, 350, 30, 20, 0, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.beginPath();
+                ctx.ellipse(600, 450, 25, 15, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Door (far right)
+                const doorX = canvas.width - 120, doorY = canvas.height / 2 - 60;
+                ctx.fillStyle = '#6b4423';
+                ctx.fillRect(doorX, doorY, 70, 120);
+                
+                // Door panels
+                ctx.strokeStyle = '#4a2a13';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(doorX + 8, doorY + 10, 54, 50);
+                ctx.strokeRect(doorX + 8, doorY + 65, 54, 50);
+                
+                // Door knob
+                ctx.fillStyle = '#D4AF37';
+                ctx.beginPath();
+                ctx.arc(doorX + 55, doorY + 60, 6, 0, Math.PI * 2);
+                ctx.fill();
+                
+            } else {
+                // Complete darkness
+                ctx.fillStyle = '#000';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+
+        function startGame() {
+            gameStarted = true;
+            
+            // Start music
+            startMusic();
+            
+            // Boss appears after a delay
+            setTimeout(() => {
+                finalBoss.active = true;
+                finalBoss.appearing = true;
+                setTimeout(() => {
+                    finalBoss.appearing = false;
+                    finalBoss.chasing = true;
+                }, 1000);
+            }, 2000);
+            
+            gameLoop();
+        }
+
+        function spawnVegetableProjectile() {
+            if (!finalBoss.active || !finalBoss.chasing) return;
+            
+            const type = Math.random() < 0.5 ? 'eggplant' : 'cucumber';
+            
+            // Calculate direction from boss to player
+            const dx = player.x - finalBoss.x;
+            const dy = player.y - finalBoss.y;
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            
+            const projectile = {
+                x: finalBoss.x + finalBoss.width / 2,
+                y: finalBoss.y + finalBoss.height / 2,
+                width: type === 'eggplant' ? 35 : 30,
+                height: type === 'eggplant' ? 50 : 40,
+                speedX: (dx / dist) * 5,
+                speedY: (dy / dist) * 5,
+                type: type,
+                rotation: Math.random() * Math.PI * 2,
+                rotationSpeed: (Math.random() - 0.5) * 0.2
+            };
+
+            enemies.push(projectile);
+        }
+
+        function updatePlayer() {
+            // Movement from keyboard or joystick
+            let moving = false;
+            let dx = 0, dy = 0;
+
+            // Keyboard input
+            if (keys['a'] || keys['arrowleft']) {
+                dx -= 1;
+                moving = true;
+            }
+            if (keys['d'] || keys['arrowright']) {
+                dx += 1;
+                moving = true;
+            }
+            if (keys['w'] || keys['arrowup']) {
+                dy -= 1;
+                moving = true;
+            }
+            if (keys['s'] || keys['arrowdown']) {
+                dy += 1;
+                moving = true;
+            }
+
+            // Joystick input (override keyboard if active)
+            if (joystick.active && (Math.abs(joystick.x) > 0.1 || Math.abs(joystick.y) > 0.1)) {
+                dx = joystick.x;
+                dy = joystick.y;
+                moving = true;
+            }
+
+            // Apply movement
+            if (moving) {
+                // Normalize diagonal movement
+                const length = Math.sqrt(dx * dx + dy * dy);
+                if (length > 0) {
+                    player.x += (dx / length) * player.speed;
+                    player.y += (dy / length) * player.speed;
+                    
+                    // Update facing direction
+                    player.lastDirection.x = dx / length;
+                    player.lastDirection.y = dy / length;
+                }
+            }
+
+            // Boundaries
+            player.x = Math.max(20, Math.min(canvas.width - player.width - 20, player.x));
+            player.y = Math.max(20, Math.min(canvas.height - player.height - 20, player.y));
+
+            // Invulnerability timer
+            if (player.invulnerable) {
+                player.invulnerableTime--;
+                if (player.invulnerableTime <= 0) {
+                    player.invulnerable = false;
+                }
+            }
+        }
+
+        function updateEnemies() {
+            // Boss throws vegetables periodically
+            enemySpawnTimer++;
+            if (enemySpawnTimer > enemySpawnRate && finalBoss.chasing && enemies.length < 12) {
+                spawnVegetableProjectile();
+                enemySpawnTimer = 0;
+            }
+
+            enemies.forEach((projectile, index) => {
+                // Move in straight line (thrown projectiles)
+                projectile.x += projectile.speedX;
+                projectile.y += projectile.speedY;
+                projectile.rotation += projectile.rotationSpeed;
+
+                // Check collision
+                if (!player.invulnerable && 
+                    player.x < projectile.x + projectile.width - 10 &&
+                    player.x + player.width - 10 > projectile.x &&
+                    player.y < projectile.y + projectile.height - 10 &&
+                    player.y + player.height - 10 > projectile.y) {
+                    
+                    player.hits -= 1;
+                    player.invulnerable = true;
+                    player.invulnerableTime = 40;
+                    enemies.splice(index, 1);
+
+                    if (player.hits <= 0) {
+                        endGame('Te alcanzaron las berenjenas y pepinos del ex-jefe... 🍆🥒');
+                    }
+                }
+
+                // Remove off-screen projectiles
+                if (projectile.x < -100 || projectile.x > canvas.width + 100 ||
+                    projectile.y < -100 || projectile.y > canvas.height + 100) {
+                    enemies.splice(index, 1);
+                }
+            });
+        }
+
+        function updateFinalBoss() {
+            if (!finalBoss.active) return;
+
+            if (finalBoss.appearing) {
+                // Boss appearing animation (fade in)
+                return;
+            }
+
+            if (finalBoss.chasing) {
+                const dx = player.x - finalBoss.x;
+                const dy = player.y - finalBoss.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+
+                // Chase player
+                finalBoss.x += (dx / dist) * finalBoss.speed;
+                finalBoss.y += (dy / dist) * finalBoss.speed;
+
+                // Check collision
+                if (!player.invulnerable &&
+                    player.x < finalBoss.x + finalBoss.width - 10 &&
+                    player.x + player.width - 10 > finalBoss.x &&
+                    player.y < finalBoss.y + finalBoss.height - 10 &&
+                    player.y + player.height - 10 > finalBoss.y) {
+                    
+                    endGame('¡SOMETIDO! ¿A DÓNDE VAS? 💪');
+                }
+            }
+
+            // Check if player reached the door (victory)
+            const distToDoor = Math.sqrt(
+                Math.pow(player.x - door.x, 2) + 
+                Math.pow(player.y - door.y, 2)
+            );
+
+            if (distToDoor < 60) {
+                victory();
+            }
+        }
+
+        function updateFlashlight() {
+            if (gameTime % 3 === 0 && flashlight.battery > 0) {
+                flashlight.battery -= 0.08;
+            }
+
+            if (flashlight.battery <= 0) {
+                endGame('La linterna se apagó... quedaste en la oscuridad total.');
+            }
+        }
+
+        function drawRoom() {
+            // Base floor - dirty wooden planks
+            ctx.fillStyle = '#4a3420';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Floor planks pattern (only visible in light)
+            for (let y = 0; y < canvas.height; y += 25) {
+                if (isInLight(canvas.width / 2, y)) {
+                    ctx.fillStyle = (y % 50 === 0) ? '#3a2a18' : '#4a3420';
+                    ctx.fillRect(0, y, canvas.width, 25);
+                    
+                    // Wood grain
+                    ctx.strokeStyle = '#2a1a10';
+                    ctx.lineWidth = 1;
+                    for (let x = 0; x < canvas.width; x += 80) {
+                        ctx.beginPath();
+                        ctx.moveTo(x, y);
+                        ctx.lineTo(x + 60, y + 25);
+                        ctx.stroke();
+                    }
+                    
+                    // Board separation
+                    ctx.strokeStyle = '#1a0a00';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(0, y);
+                    ctx.lineTo(canvas.width, y);
+                    ctx.stroke();
+                }
+            }
+
+            // Walls - stone/concrete
+            ctx.fillStyle = '#5a5550';
+            ctx.fillRect(0, 0, canvas.width, 25); // Top wall
+            ctx.fillRect(0, 0, 25, canvas.height); // Left wall
+            ctx.fillRect(0, canvas.height - 25, canvas.width, 25); // Bottom wall
+            ctx.fillRect(canvas.width - 25, 0, 25, canvas.height); // Right wall
+            
+            // Wall cracks
+            if (isInLight(250, 30)) {
+                ctx.strokeStyle = '#3a3530';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.moveTo(200, 20);
+                ctx.lineTo(280, 40);
+                ctx.lineTo(300, 25);
+                ctx.stroke();
+            }
+            
+            if (isInLight(625, 25)) {
+                ctx.beginPath();
+                ctx.moveTo(600, 15);
+                ctx.lineTo(650, 35);
+                ctx.stroke();
+            }
+        }
+
+        function drawRoomObjects() {
+            roomObjects.forEach(obj => {
+                if (!isInLight(obj.x + obj.width / 2, obj.y + obj.height / 2)) return;
+
+                ctx.save();
+                
+                switch(obj.type) {
+                    case 'bed':
+                        // Bed frame
+                        ctx.fillStyle = '#5a3a20';
+                        ctx.fillRect(obj.x - 10, obj.y - 10, obj.width + 20, obj.height + 20);
+                        
+                        // Mattress
+                        ctx.fillStyle = '#d4c4a0';
+                        ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
+                        
+                        // Stains
+                        ctx.fillStyle = 'rgba(100, 70, 40, 0.4)';
+                        ctx.beginPath();
+                        ctx.ellipse(obj.x + 180, obj.y + 100, 60, 40, 0.3, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.beginPath();
+                        ctx.ellipse(obj.x + 100, obj.y + 180, 40, 30, -0.2, 0, Math.PI * 2);
+                        ctx.fill();
+                        
+                        // Wrinkled blanket
+                        ctx.fillStyle = '#c4b490';
+                        ctx.beginPath();
+                        ctx.moveTo(obj.x + 20, obj.y + 60);
+                        ctx.quadraticCurveTo(obj.x + 150, obj.y + 40, obj.x + 280, obj.y + 80);
+                        ctx.lineTo(obj.x + 300, obj.y + 240);
+                        ctx.quadraticCurveTo(obj.x + 150, obj.y + 260, obj.x + 10, obj.y + 220);
+                        ctx.closePath();
+                        ctx.fill();
+                        
+                        // Wrinkles
+                        ctx.strokeStyle = '#a49480';
+                        ctx.lineWidth = 2;
+                        for (let i = 0; i < 6; i++) {
+                            ctx.beginPath();
+                            ctx.moveTo(obj.x + 30, obj.y + 80 + i * 25);
+                            ctx.quadraticCurveTo(obj.x + 150, obj.y + 70 + i * 25, obj.x + 270, obj.y + 90 + i * 25);
+                            ctx.stroke();
+                        }
+                        
+                        // Pillow
+                        ctx.fillStyle = '#e4d4b0';
+                        ctx.fillRect(obj.x + 180, obj.y + 20, 100, 60);
+                        break;
+                        
+                    case 'table':
+                        // Table body
+                        ctx.fillStyle = '#4a2a10';
+                        ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
+                        ctx.fillStyle = '#3a1a00';
+                        ctx.fillRect(obj.x + 5, obj.y + 5, obj.width - 10, obj.height - 10);
+                        
+                        // Drawers
+                        ctx.strokeStyle = '#2a1a00';
+                        ctx.lineWidth = 2;
+                        ctx.strokeRect(obj.x + 10, obj.y + 15, obj.width - 20, 25);
+                        ctx.strokeRect(obj.x + 10, obj.y + 45, obj.width - 20, 25);
+                        
+                        // Items on top
+                        ctx.fillStyle = '#6ac4ff';
+                        ctx.fillRect(obj.x + 15, obj.y - 15, 15, 25);
+                        ctx.fillStyle = '#8a5a3a';
+                        ctx.fillRect(obj.x + 40, obj.y - 10, 20, 15);
+                        break;
+                        
+                    case 'window':
+                        // Frame
+                        ctx.fillStyle = '#3a3a3a';
+                        ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
+                        
+                        // Glass
+                        ctx.fillStyle = '#4a5a6a';
+                        ctx.fillRect(obj.x + 10, obj.y + 10, obj.width - 20, obj.height - 20);
+                        
+                        // Boards
+                        ctx.fillStyle = '#5a3a20';
+                        for (let i = 0; i < 4; i++) {
+                            ctx.fillRect(obj.x + 5, obj.y + 15 + i * 22, obj.width - 10, 18);
+                        }
+                        
+                        // Nails
+                        ctx.fillStyle = '#888';
+                        for (let i = 0; i < 4; i++) {
+                            ctx.fillRect(obj.x + 15, obj.y + 20 + i * 22, 4, 4);
+                            ctx.fillRect(obj.x + obj.width - 20, obj.y + 20 + i * 22, 4, 4);
+                        }
+                        break;
+                        
+                    case 'clothes':
+                        // Determine clothing type by position
+                        if (obj.y > 400) { // Jeans
+                            ctx.fillStyle = '#3a5a8a';
+                            ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
+                            ctx.fillRect(obj.x + 5, obj.y + 5, 15, obj.height - 10);
+                            ctx.fillRect(obj.x + 25, obj.y + 5, 15, obj.height - 10);
+                        } else if (obj.x < 250) { // Blue shirt
+                            ctx.fillStyle = '#4a6a9a';
+                            ctx.beginPath();
+                            ctx.ellipse(obj.x + obj.width/2, obj.y + obj.height/2, obj.width/2, obj.height/2, -0.3, 0, Math.PI * 2);
+                            ctx.fill();
+                        } else { // Green jacket
+                            ctx.fillStyle = '#4a7a4a';
+                            ctx.beginPath();
+                            ctx.ellipse(obj.x + obj.width/2, obj.y + obj.height/2, obj.width/2, obj.height/2, 0.5, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.fillStyle = '#3a6a3a';
+                            ctx.beginPath();
+                            ctx.ellipse(obj.x + obj.width/2 + 5, obj.y + obj.height/2 + 5, obj.width/3, obj.height/3, 0.5, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                        break;
+                        
+                    case 'trash':
+                        // Paper trash
+                        ctx.fillStyle = '#e4e4d0';
+                        ctx.fillRect(obj.x, obj.y, obj.width, obj.height);
+                        ctx.fillStyle = '#d4d4c0';
+                        ctx.fillRect(obj.x + 2, obj.y + 2, obj.width - 4, obj.height - 4);
+                        break;
+                }
+                
+                ctx.restore();
+            });
+        }
+
+        function drawPlayer() {
+            ctx.save();
+            
+            if (player.invulnerable && Math.floor(gameTime / 5) % 2 === 0) {
+                ctx.globalAlpha = 0.5;
+            }
+
+            const px = player.x;
+            const py = player.y;
+
+            // Shadow
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+            ctx.ellipse(px + player.width / 2, py + player.height + 2, player.width / 2, 8, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Body - gordito (camisa celeste)
+            ctx.fillStyle = '#87CEEB';
+            ctx.fillRect(px + 8, py + 20, player.width - 16, player.height - 22);
+            
+            // Barriga prominente
+            ctx.fillStyle = '#76BEDB';
+            ctx.beginPath();
+            ctx.ellipse(px + player.width / 2, py + 35, 14, 16, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Brazos
+            ctx.fillStyle = '#D2A675';
+            ctx.fillRect(px + 5, py + 22, 6, 18); // Brazo izquierdo
+            ctx.fillRect(px + player.width - 11, py + 22, 6, 18); // Brazo derecho
+
+            // Piernas (pantalón oscuro)
+            ctx.fillStyle = '#2a2a2a';
+            ctx.fillRect(px + 12, py + player.height - 10, 6, 10);
+            ctx.fillRect(px + player.width - 18, py + player.height - 10, 6, 10);
+
+            // Cabeza - tono moreno
+            ctx.fillStyle = '#C9956B';
+            ctx.beginPath();
+            ctx.arc(px + player.width / 2, py + 12, 14, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Cabello negro con gel (peinado hacia arriba con brillos)
+            ctx.fillStyle = '#1a1a1a';
+            
+            // Parte principal del cabello
+            ctx.beginPath();
+            ctx.ellipse(px + player.width / 2, py + 3, 15, 8, 0, Math.PI, Math.PI * 2);
+            ctx.fill();
+            
+            // Picos con gel hacia arriba
+            for (let i = 0; i < 6; i++) {
+                ctx.beginPath();
+                ctx.moveTo(px + 6 + i * 5, py + 3);
+                ctx.lineTo(px + 8 + i * 5, py - 6);
+                ctx.lineTo(px + 10 + i * 5, py + 3);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // Brillos del gel
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+            ctx.beginPath();
+            ctx.arc(px + player.width / 2 - 3, py - 2, 2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(px + player.width / 2 + 4, py - 3, 2.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(px + player.width / 2 + 8, py - 1, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Ojos
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(px + 12, py + 10, 5, 5);
+            ctx.fillRect(px + 23, py + 10, 5, 5);
+            
+            ctx.fillStyle = '#3a2a1a';
+            ctx.fillRect(px + 14, py + 11, 3, 3);
+            ctx.fillRect(px + 25, py + 11, 3, 3);
+
+            // Cejas
+            ctx.strokeStyle = '#1a1a1a';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(px + 11, py + 8);
+            ctx.lineTo(px + 17, py + 7);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(px + 23, py + 7);
+            ctx.lineTo(px + 29, py + 8);
+            ctx.stroke();
+
+            // Sonrisa característica
+            ctx.strokeStyle = '#2a1a0a';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(px + player.width / 2, py + 16, 6, 0.2, Math.PI - 0.2);
+            ctx.stroke();
+
+            // Botones de camisa
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.arc(px + player.width / 2, py + 28, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(px + player.width / 2, py + 36, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        }
+
+        function drawDoor() {
+            if (!isInLight(door.x + door.width / 2, door.y + door.height / 2)) return;
+
+            // Door frame
+            ctx.fillStyle = '#2a1a0a';
+            ctx.fillRect(door.x - 8, door.y - 5, door.width + 16, door.height + 10);
+
+            // Door
+            ctx.fillStyle = '#6b4423';
+            ctx.fillRect(door.x, door.y, door.width, door.height);
+            
+            // Wood grain
+            ctx.strokeStyle = '#5a3413';
+            ctx.lineWidth = 2;
+            for (let i = 0; i < 5; i++) {
+                ctx.beginPath();
+                ctx.moveTo(door.x + 10, door.y + i * 24);
+                ctx.lineTo(door.x + door.width - 10, door.y + i * 24);
+                ctx.stroke();
+            }
+            
+            // Door panels
+            ctx.strokeStyle = '#4a2a13';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(door.x + 8, door.y + 10, door.width - 16, door.height / 2 - 15);
+            ctx.strokeRect(door.x + 8, door.y + door.height / 2 + 5, door.width - 16, door.height / 2 - 15);
+
+            // Door knob
+            ctx.fillStyle = '#D4AF37';
+            ctx.beginPath();
+            ctx.arc(door.x + door.width - 15, door.y + door.height / 2, 6, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#B8941F';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Exit sign
+            ctx.fillStyle = '#00ff00';
+            ctx.font = 'bold 18px Arial';
+            ctx.fillText('SALIDA', door.x + 5, door.y - 10);
+        }
+
+        function drawEnemies() {
+            enemies.forEach(enemy => {
+                if (!isInLight(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2)) return;
+
+                ctx.save();
+                ctx.translate(enemy.x + enemy.width / 2, enemy.y + enemy.height / 2);
+                ctx.rotate(enemy.rotation);
+
+                if (enemy.type === 'eggplant') {
+                    // WhatsApp style eggplant emoji
+                    
+                    // Main body - gradient purple
+                    const gradient = ctx.createLinearGradient(-enemy.width / 2, -enemy.height / 2, enemy.width / 2, enemy.height / 2);
+                    gradient.addColorStop(0, '#7B3E98');
+                    gradient.addColorStop(0.5, '#5E2B7D');
+                    gradient.addColorStop(1, '#4A1F68');
+                    
+                    ctx.fillStyle = gradient;
+                    ctx.beginPath();
+                    ctx.ellipse(0, 5, enemy.width / 2.2, enemy.height / 2.2, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Shine/highlight
+                    ctx.fillStyle = 'rgba(150, 100, 180, 0.6)';
+                    ctx.beginPath();
+                    ctx.ellipse(-5, -5, 8, 12, -0.3, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Green stem/cap
+                    ctx.fillStyle = '#4A7C4E';
+                    ctx.beginPath();
+                    ctx.moveTo(-8, -enemy.height / 2 + 5);
+                    ctx.quadraticCurveTo(-10, -enemy.height / 2 - 3, -6, -enemy.height / 2 - 8);
+                    ctx.quadraticCurveTo(0, -enemy.height / 2 - 5, 6, -enemy.height / 2 - 8);
+                    ctx.quadraticCurveTo(10, -enemy.height / 2 - 3, 8, -enemy.height / 2 + 5);
+                    ctx.closePath();
+                    ctx.fill();
+                    
+                    // Stem detail
+                    ctx.fillStyle = '#3D6640';
+                    ctx.fillRect(-2, -enemy.height / 2 + 2, 4, 8);
+                    
+                } else {
+                    // WhatsApp style cucumber emoji
+                    
+                    // Main body - green gradient
+                    const gradient = ctx.createLinearGradient(-enemy.width / 2, -enemy.height / 2, enemy.width / 2, enemy.height / 2);
+                    gradient.addColorStop(0, '#5FB563');
+                    gradient.addColorStop(0.5, '#4A9D4E');
+                    gradient.addColorStop(1, '#3A7D3E');
+                    
+                    ctx.fillStyle = gradient;
+                    ctx.beginPath();
+                    ctx.roundRect(-enemy.width / 2, -enemy.height / 2, enemy.width, enemy.height, 8);
+                    ctx.fill();
+                    
+                    // Shine
+                    ctx.fillStyle = 'rgba(140, 200, 140, 0.5)';
+                    ctx.beginPath();
+                    ctx.ellipse(-enemy.width / 4, -enemy.height / 3, 6, 10, -0.3, 0, Math.PI * 2);
+                    ctx.fill();
+                    
+                    // Bumps/texture
+                    ctx.fillStyle = '#3D7D40';
+                    for (let i = 0; i < 6; i++) {
+                        for (let j = 0; j < 3; j++) {
+                            ctx.beginPath();
+                            ctx.arc(-enemy.width / 2 + 8 + j * 10, -enemy.height / 2 + 6 + i * 6, 2, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    }
+                    
+                    // Stem end
+                    ctx.fillStyle = '#4A6B4D';
+                    ctx.beginPath();
+                    ctx.arc(-enemy.width / 2, 0, 4, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                ctx.restore();
+            });
+        }
+
+        function drawFinalBoss() {
+            if (!finalBoss.active) return;
+            if (!isInLight(finalBoss.x + finalBoss.width / 2, finalBoss.y + finalBoss.height / 2)) return;
+
+            ctx.save();
+
+            const bx = finalBoss.x;
+            const by = finalBoss.y;
+
+            // Appearing effect
+            if (finalBoss.appearing) {
+                ctx.globalAlpha = Math.min(1, (gameTime % 60) / 30);
+            }
+
+            // Shadow
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+            ctx.beginPath();
+            ctx.ellipse(bx + finalBoss.width / 2, by + finalBoss.height + 2, finalBoss.width / 2, 8, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Legs (jeans azules)
+            ctx.fillStyle = '#2C5AA0';
+            ctx.fillRect(bx + 10, by + finalBoss.height - 14, 10, 14);
+            ctx.fillRect(bx + 22, by + finalBoss.height - 14, 10, 14);
+            
+            // Jeans shading
+            ctx.fillStyle = '#1E4080';
+            ctx.fillRect(bx + 11, by + finalBoss.height - 13, 3, 12);
+            ctx.fillRect(bx + 23, by + finalBoss.height - 13, 3, 12);
+            
+            // Belt
+            ctx.fillStyle = '#5A3A1A';
+            ctx.fillRect(bx + 8, by + finalBoss.height - 15, 26, 3);
+            ctx.fillStyle = '#C9A063';
+            ctx.fillRect(bx + 18, by + finalBoss.height - 15, 6, 3);
+
+            // Torso - sin camisa (pecho musculoso)
+            const torsoGradient = ctx.createLinearGradient(bx, by + 20, bx + finalBoss.width, by + 40);
+            torsoGradient.addColorStop(0, '#FFD7B5');
+            torsoGradient.addColorStop(0.5, '#FFCCA5');
+            torsoGradient.addColorStop(1, '#FFC195');
+            
+            ctx.fillStyle = torsoGradient;
+            ctx.fillRect(bx + 8, by + 24, finalBoss.width - 16, finalBoss.height - 40);
+            
+            // Pectorales definidos
+            ctx.fillStyle = '#FFCCA5';
+            ctx.beginPath();
+            ctx.arc(bx + 14, by + 30, 8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(bx + 28, by + 30, 8, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Línea de abdominales
+            ctx.strokeStyle = '#F0B080';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(bx + finalBoss.width / 2, by + 28);
+            ctx.lineTo(bx + finalBoss.width / 2, by + 42);
+            ctx.stroke();
+            
+            // Six pack
+            for (let i = 0; i < 3; i++) {
+                ctx.strokeStyle = '#F0B080';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.arc(bx + 16, by + 32 + i * 4, 3, 0, Math.PI);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(bx + 26, by + 32 + i * 4, 3, 0, Math.PI);
+                ctx.stroke();
+            }
+
+            // Brazos musculosos
+            ctx.fillStyle = '#FFD7B5';
+            
+            // Brazo izquierdo
+            ctx.fillRect(bx + 2, by + 24, 9, 22);
+            ctx.beginPath();
+            ctx.arc(bx + 6, by + 30, 6, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Brazo derecho
+            ctx.fillRect(bx + finalBoss.width - 11, by + 24, 9, 22);
+            ctx.beginPath();
+            ctx.arc(bx + finalBoss.width - 6, by + 30, 6, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Venas en brazos (detalle)
+            ctx.strokeStyle = '#E0B090';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(bx + 4, by + 28);
+            ctx.lineTo(bx + 7, by + 35);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(bx + finalBoss.width - 4, by + 28);
+            ctx.lineTo(bx + finalBoss.width - 7, by + 35);
+            ctx.stroke();
+
+            // Cuello
+            ctx.fillStyle = '#FFD7B5';
+            ctx.fillRect(bx + 15, by + 20, 12, 6);
+
+            // Cabeza - estilo Zelda/Link
+            ctx.fillStyle = '#FFDAB9';
+            ctx.beginPath();
+            ctx.arc(bx + finalBoss.width / 2, by + 14, 16, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Cabello rubio estilo Link (en punta hacia arriba)
+            ctx.fillStyle = '#FFD700';
+            
+            // Base del cabello
+            ctx.beginPath();
+            ctx.ellipse(bx + finalBoss.width / 2, by + 3, 17, 12, 0, Math.PI, Math.PI * 2);
+            ctx.fill();
+            
+            // Picos característicos de Link
+            ctx.beginPath();
+            ctx.moveTo(bx + finalBoss.width / 2 - 12, by + 5);
+            ctx.lineTo(bx + finalBoss.width / 2 - 8, by - 5);
+            ctx.lineTo(bx + finalBoss.width / 2 - 4, by + 4);
+            ctx.fill();
+            
+            ctx.beginPath();
+            ctx.moveTo(bx + finalBoss.width / 2 - 4, by + 3);
+            ctx.lineTo(bx + finalBoss.width / 2, by - 7);
+            ctx.lineTo(bx + finalBoss.width / 2 + 4, by + 3);
+            ctx.fill();
+            
+            ctx.beginPath();
+            ctx.moveTo(bx + finalBoss.width / 2 + 4, by + 4);
+            ctx.lineTo(bx + finalBoss.width / 2 + 8, by - 5);
+            ctx.lineTo(bx + finalBoss.width / 2 + 12, by + 5);
+            ctx.fill();
+            
+            // Brillos en el cabello
+            ctx.fillStyle = '#FFED4E';
+            ctx.beginPath();
+            ctx.arc(bx + finalBoss.width / 2 - 5, by, 2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(bx + finalBoss.width / 2 + 5, by, 2, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Orejas puntiagudas (estilo elfo/Link)
+            ctx.fillStyle = '#FFDAB9';
+            ctx.beginPath();
+            ctx.moveTo(bx + 4, by + 12);
+            ctx.lineTo(bx - 2, by + 8);
+            ctx.lineTo(bx + 6, by + 10);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(bx + finalBoss.width - 4, by + 12);
+            ctx.lineTo(bx + finalBoss.width + 2, by + 8);
+            ctx.lineTo(bx + finalBoss.width - 6, by + 10);
+            ctx.fill();
+
+            // Ojos azules estilo anime/Zelda
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.ellipse(bx + 13, by + 13, 4, 5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.ellipse(bx + 29, by + 13, 4, 5, 0, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Iris azul
+            ctx.fillStyle = '#4A90E2';
+            ctx.beginPath();
+            ctx.arc(bx + 13, by + 13, 3, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(bx + 29, by + 13, 3, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Pupilas
+            ctx.fillStyle = '#000';
+            ctx.beginPath();
+            ctx.arc(bx + 14, by + 13, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(bx + 30, by + 13, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Brillo en ojos
+            ctx.fillStyle = '#FFF';
+            ctx.beginPath();
+            ctx.arc(bx + 12, by + 12, 1, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(bx + 28, by + 12, 1, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Cejas rubias expresivas
+            ctx.strokeStyle = '#D4AF37';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(bx + 9, by + 9);
+            ctx.lineTo(bx + 17, by + 8);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(bx + 25, by + 8);
+            ctx.lineTo(bx + 33, by + 9);
+            ctx.stroke();
+
+            // Nariz
+            ctx.strokeStyle = '#E0B090';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(bx + finalBoss.width / 2, by + 16);
+            ctx.lineTo(bx + finalBoss.width / 2 + 1, by + 18);
+            ctx.stroke();
+
+            // Boca determinada/seria
+            ctx.strokeStyle = '#C97B63';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(bx + 16, by + 21);
+            ctx.lineTo(bx + 26, by + 21);
+            ctx.stroke();
+
+            // Speech bubble cuando persigue
+            if (finalBoss.chasing && gameTime % 100 < 50) {
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+                ctx.strokeStyle = '#ff0000';
+                ctx.lineWidth = 3;
+                
+                const bubbleWidth = 140;
+                const bubbleHeight = 35;
+                const bubbleX = bx - bubbleWidth - 10;
+                const bubbleY = by - 45;
+                
+                ctx.beginPath();
+                ctx.roundRect(bubbleX, bubbleY, bubbleWidth, bubbleHeight, 5);
+                ctx.fill();
+                ctx.stroke();
+                
+                // Speech pointer
+                ctx.beginPath();
+                ctx.moveTo(bx - 10, by - 15);
+                ctx.lineTo(bx - 20, by - 5);
+                ctx.lineTo(bx - 15, by - 25);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                
+                ctx.fillStyle = '#ff0000';
+                ctx.font = 'bold 12px Arial';
+                ctx.fillText('¡SOMETIDO!', bubbleX + 10, bubbleY + 15);
+                ctx.fillText('¿A DÓNDE VAS?', bubbleX + 10, bubbleY + 28);
+            }
+
+            ctx.restore();
+        }
+
+        function isInLight(x, y) {
+            const dx = x - (player.x + player.width / 2);
+            const dy = y - (player.y + player.height / 2);
+            const dist = Math.sqrt(dx * dx + dy * dy);
+            
+            if (dist > flashlight.radius * (flashlight.battery / 100)) return false;
+
+            // Use player's facing direction instead of mouse
+            const playerAngle = Math.atan2(player.lastDirection.y, player.lastDirection.x);
+            const targetAngle = Math.atan2(dy, dx);
+            let angleDiff = Math.abs(playerAngle - targetAngle);
+            
+            if (angleDiff > Math.PI) angleDiff = 2 * Math.PI - angleDiff;
+            
+            return angleDiff < flashlight.angle / 2;
+        }
+
+        function drawFlashlight() {
+            // Calculate flashlight angle based on player's facing direction
+            const angle = Math.atan2(player.lastDirection.y, player.lastDirection.x);
+            
+            const gradient = ctx.createRadialGradient(
+                player.x + player.width / 2, 
+                player.y + player.height / 2, 
+                0,
+                player.x + player.width / 2, 
+                player.y + player.height / 2, 
+                flashlight.radius * (flashlight.battery / 100)
+            );
+            
+            gradient.addColorStop(0, 'rgba(255, 255, 220, 0.9)');
+            gradient.addColorStop(0.3, 'rgba(255, 255, 200, 0.5)');
+            gradient.addColorStop(0.7, 'rgba(255, 255, 150, 0.2)');
+            gradient.addColorStop(1, 'rgba(255, 255, 100, 0)');
+
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.beginPath();
+            ctx.moveTo(player.x + player.width / 2, player.y + player.height / 2);
+            ctx.arc(
+                player.x + player.width / 2,
+                player.y + player.height / 2,
+                flashlight.radius * (flashlight.battery / 100),
+                angle - flashlight.angle / 2,
+                angle + flashlight.angle / 2
+            );
+            ctx.closePath();
+            ctx.fillStyle = gradient;
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function updateHUD() {
+            document.getElementById('hits').textContent = Math.max(0, player.hits);
+            document.getElementById('battery').textContent = Math.max(0, Math.floor(flashlight.battery));
+            
+            const distToDoor = Math.sqrt(
+                Math.pow(player.x - door.x, 2) + 
+                Math.pow(player.y - door.y, 2)
+            );
+            document.getElementById('distance').textContent = Math.floor(distToDoor / 10);
+        }
+
+        function endGame(message) {
+            gameStarted = false;
+            document.getElementById('deathMessage').textContent = message;
+            document.getElementById('gameOver').style.display = 'block';
+        }
+
+        function victory() {
+            gameStarted = false;
+            document.getElementById('victory').style.display = 'block';
+        }
+
+        function gameLoop() {
+            if (!gameStarted) return;
+
+            gameTime++;
+
+            updatePlayer();
+            updateEnemies();
+            updateFinalBoss();
+            updateFlashlight();
+
+            // Clear and draw
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            drawRoom();
+            drawRoomObjects();
+            drawDoor();
+            drawEnemies();
+            drawFinalBoss();
+            drawPlayer();
+            drawFlashlight();
+
+            updateHUD();
+
+            requestAnimationFrame(gameLoop);
+        }
+    </script>
+</body>
+</html>
